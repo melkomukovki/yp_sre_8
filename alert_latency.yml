@@ -1,0 +1,27 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: podinfo-http-latency
+  namespace: demo
+  labels:
+    release: mon
+spec:
+  groups:
+    - name: podinfo.rules
+      rules:
+        - alert: PodInfoHighHttpLatency
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (
+                rate(http_request_duration_seconds_bucket{namespace="demo", container="podinfo"}[5m])
+              )
+            ) > 1
+          for: 1m
+          labels:
+            service: podinfo
+            severity: warning
+          annotations:
+            summary: "PodInfo: high HTTP latency detected"
+            description: "Podinfo p95 HTTP request latency was above 1 second during the last 5 minutes."
+            runbook_url: http://localhost:63273/runbooks/podinfo_http_latency/
